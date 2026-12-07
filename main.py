@@ -254,6 +254,29 @@ def menu_two():
 
     print("[INFO] Image path received successfully.")
 
+    # Detect face
+    if cv2.imread(image_path) is None:
+        print("[ERROR] Failed to read image. Make sure the file is a valid image.")
+        return
+
+    face_region = detect_face(image_path)
+
+    if face_region is None:
+        print("[ERROR] No face detected in the image.")
+        return
+
+    print("[INFO] Face detected successfully.")
+
+    # Predict identity
+    face = cv2.resize(face_region, (200, 200))
+    label, confidence = recognizer.predict(face)
+    predicted_person = person_names[label]
+
+    # Untuk LBPH, confidence adalah jarak: semakin kecil semakin mirip
+    print("\nPREDICTION RESULT")
+    print(f"Predicted person : {predicted_person}")
+    print(f"Confidence       : {confidence:.2f} (lower is better)")
+
 def menu_three() :
     print("Nakama-tachi, sayonara.")
     sys.exit()
