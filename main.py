@@ -222,14 +222,11 @@ def menu_two():
     # load saved model
     try:
         recognizer.read(model_path)
-
         person_names = np.load(
             labels_path,
             allow_pickle=True
         )
-
         print("\n[INFO] Saved model loaded successfully.")
-
     except Exception as e:
         print(f"\n[ERROR] Failed to load saved model: {e}")
         return
@@ -255,29 +252,74 @@ def menu_two():
     print("[INFO] Image path received successfully.")
 
     # Detect face
-    if cv2.imread(image_path) is None:
+    image = cv2.imread(image_path)
+
+    if image is None:
         print("[ERROR] Failed to read image. Make sure the file is a valid image.")
         return
 
-    face_region = detect_face(image_path)
+    if haar_cascade.empty():
+        print("[ERROR] Haar Cascade could not be loaded.")
+        return
+    
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    faces = haar_cascade.detectMultiScale(gray, scaleFactor=1.03, minNeighbors=4)
 
-    if face_region is None:
+    if len(faces) == 0:
         print("[ERROR] No face detected in the image.")
         return
 
     print("[INFO] Face detected successfully.")
 
+    # Get the largest detected face and its coordinates
+    x, y, w, h = max(faces, key=lambda rect: rect[2] * rect[3])
+    # Extract face region
+    face_region = gray[y:y+h, x:x+w]
     # Predict identity
     face = cv2.resize(face_region, (200, 200))
     label, confidence = recognizer.predict(face)
-    predicted_person = person_names[label]
 
-    # Untuk LBPH, confidence adalah jarak: semakin kecil semakin mirip
+    if label < 0 or label >= len(person_names):
+        print("[ERROR] Invalid prediction label.")
+        return
+
+    predicted_person = str(person_names[label])
+    # Convert LBPH distance into estimated confidence percentage
+    confidence_percentage = max(0, min(100, 100 - float(confidence)))
+    # Draw bounding box
+    cv2.rectangle(
+        image,
+        (x, y),
+        (x + w, y + h),
+        (0, 255, 0),
+        2
+    )
+    # Draw predicted name and confidence
+    result_text = f"{predicted_person} {confidence_percentage:.2f}%"
+    cv2.putText(
+        image,
+        result_text,
+        (x, max(y - 10, 25)),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.8,
+        (0, 255, 0),
+        2,
+        cv2.LINE_AA
+    )
+    # Print prediction result
     print("\nPREDICTION RESULT")
     print(f"Predicted person : {predicted_person}")
-    print(f"Confidence       : {confidence:.2f} (lower is better)")
+    print(f"Confidence       : {confidence_percentage:.2f}%")
+    print(f"LBPH distance    : {confidence:.2f}")
 
-def menu_three() :
+    window_name = "Predict Result"
+    cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
+    cv2.imshow(window_name, image)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+def menu_three():
+    cv2.destroyAllWindows()
     print("Nakama-tachi, sayonara.")
     sys.exit()
     
