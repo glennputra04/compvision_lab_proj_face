@@ -15,14 +15,20 @@ if haar_cascade.empty():
 else:
     print("Haar Cascade ready")
 
-recognizer = cv2.face.LBPHFaceRecognizer_create()
+recognizer = cv2.face.LBPHFaceRecognizer_create(
+    radius=2,
+    neighbors=8,
+    grid_x=8,
+    grid_y=8
+)
+
 
 def split_dataset():
     train_data = []
     test_data = []
 
     # set random seed supaya hasil suffle konsisten
-    random.seed(42)
+    random.seed(16)
     
     # Ambil semua folder person di dalam dataset
     persons = sorted(os.listdir("dataset"))
