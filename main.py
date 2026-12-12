@@ -4,6 +4,16 @@ import numpy as np
 import os
 import random
 
+# Jalankan dengan "python main.py -v" atau "--verbose" untuk menampilkan print tambahan
+VERBOSE = "-v" in sys.argv or "--verbose" in sys.argv
+
+
+def log(*args, **kwargs):
+    # Print tambahan (di luar output soal), hanya muncul kalau verbose nyala
+    if VERBOSE:
+        print(*args, **kwargs)
+
+
 haar_path = os.path.join(
     "haarcascade",
     "haarcascade_frontalface_default.xml"
@@ -13,7 +23,7 @@ haar_cascade = cv2.CascadeClassifier(haar_path)
 if haar_cascade.empty():
     print("Failed to load Haar Cascade")
 else:
-    print("Haar Cascade ready")
+    log("Haar Cascade ready")
 
 recognizer = cv2.face.LBPHFaceRecognizer_create(
     radius=2,
@@ -64,14 +74,14 @@ def split_dataset():
         for image in test_images:
             test_data.append((image, person))
 
-        print(f"{person}:")
-        print(f"  Total : {len(images)}")
-        print(f"  Train : {len(train_images)}")
-        print(f"  Test  : {len(test_images)}")
+        log(f"{person}:")
+        log(f"  Total : {len(images)}")
+        log(f"  Train : {len(train_images)}")
+        log(f"  Test  : {len(test_images)}")
 
-    print("\nDATASET SPLIT")
-    print(f"Total training data : {len(train_data)}")
-    print(f"Total testing data  : {len(test_data)}")
+    log("\nDATASET SPLIT")
+    log(f"Total training data : {len(train_data)}")
+    log(f"Total testing data  : {len(test_data)}")
 
     return train_data, test_data
 
@@ -135,10 +145,10 @@ def train_model(face_region_train):
         np.array(person_names)
     )
 
-    print("Model training completed.")
-    print(f"Total training faces: {len(faces)}")
-    print(f"Total people recognized: {len(person_names)}")
-    print("Model saved to model/nakama_model.yml")
+    log("Model training completed.")
+    log(f"Total training faces: {len(faces)}")
+    log(f"Total people recognized: {len(person_names)}")
+    log("Model saved to model/nakama_model.yml")
     return True
 
 def predict_test(face_region_test):
@@ -182,8 +192,8 @@ def predict_test(face_region_test):
 
     macro_accuracy = total_acc / total_person if total_person > 0 else 0
 
-    print(f"Test images evaluated: {total_test}")
-    print(f"Average accuracy: {macro_accuracy:.2%}")
+    log(f"Test images evaluated: {total_test}")
+    print(f"Average accuracy: {macro_accuracy:%}")
     return True
 
 def menu_one():
@@ -208,7 +218,7 @@ def menu_one():
             failed_detections.append((image_path, person))
 
     for image_path, person in failed_detections:
-        print(f"Failed to detect face in {image_path} for person {person}")
+        log(f"Failed to detect face in {image_path} for person {person}")
 
     if train_model(face_region_train):
         predict_test(face_region_test)
@@ -232,7 +242,7 @@ def menu_two():
             labels_path,
             allow_pickle=True
         )
-        print("\n[INFO] Saved model loaded successfully.")
+        log("\n[INFO] Saved model loaded successfully.")
     except Exception as e:
         print(f"\n[ERROR] Failed to load saved model: {e}")
         return
@@ -255,7 +265,7 @@ def menu_two():
         print("[ERROR] Image file not found.")
         return
 
-    print("[INFO] Image path received successfully.")
+    log("[INFO] Image path received successfully.")
 
     # Detect face
     image = cv2.imread(image_path)
@@ -275,7 +285,7 @@ def menu_two():
         print("[ERROR] No face detected in the image.")
         return
 
-    print("[INFO] Face detected successfully.")
+    log("[INFO] Face detected successfully.")
 
     # Get the largest detected face and its coordinates
     x, y, w, h = max(faces, key=lambda rect: rect[2] * rect[3])
@@ -313,10 +323,10 @@ def menu_two():
         cv2.LINE_AA
     )
     # Print prediction result
-    print("\nPREDICTION RESULT")
-    print(f"Predicted person : {predicted_person}")
-    print(f"Confidence       : {confidence_percentage:.2f}%")
-    print(f"LBPH distance    : {confidence:.2f}")
+    log("\nPREDICTION RESULT")
+    log(f"Predicted person : {predicted_person}")
+    log(f"Confidence       : {confidence_percentage:.2f}%")
+    log(f"LBPH distance    : {confidence:.2f}")
 
     window_name = "Predict Result"
     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
@@ -337,7 +347,7 @@ def main() :
         print("2. Predict")
         print("3. Exit")
 
-        choice = input("Input your choice: ")
+        choice = input("Input your choice >> ")
 
         if choice == '1':
             menu_one()
